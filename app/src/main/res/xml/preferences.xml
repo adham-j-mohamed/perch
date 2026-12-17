@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <SwitchPreferenceCompat
+        android:key="show_cpu"
+        android:title="@string/pref_show_cpu"
+        android:defaultValue="true" />
+
+    <SwitchPreferenceCompat
+        android:key="show_gpu"
+        android:title="@string/pref_show_gpu"
+        android:defaultValue="true" />
+
+    <SwitchPreferenceCompat
+        android:key="show_ram"
+        android:title="@string/pref_show_ram"
+        android:defaultValue="true" />
+
+    <SwitchPreferenceCompat
+        android:key="show_temp"
+        android:title="@string/pref_show_temp"
+        android:defaultValue="true" />
+
+    <SwitchPreferenceCompat
+        android:key="show_refresh_rate"
+        android:title="@string/pref_show_refresh_rate"
+        android:defaultValue="false" />
+
+    <ListPreference
+        android:key="position"
+        android:title="@string/pref_position"
+        android:entries="@array/pref_position_entries"
+        android:entryValues="@array/pref_position_values"
+        android:defaultValue="end" />
+
+    <ListPreference
+        android:key="interval_s"
+        android:title="@string/pref_interval"
+        android:entries="@array/pref_interval_entries"
+        android:entryValues="@array/pref_interval_values"
+        android:defaultValue="1" />
+
+    <SwitchPreferenceCompat
+        android:key="start_on_boot"
+        android:title="@string/pref_start_on_boot"
+        android:defaultValue="false" />
+
+</PreferenceScreen>

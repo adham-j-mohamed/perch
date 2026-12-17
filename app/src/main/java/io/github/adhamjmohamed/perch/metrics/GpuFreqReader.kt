@@ -3,58 +3,35 @@ package io.github.adhamjmohamed.perch.metrics
 import java.io.File
 import kotlin.math.round
 
-class GpuFreqReader(private val pathResolver: () -> List<File> = defaultPaths()) {
-    companion object {
-        private fun defaultPaths(): () -> List<File> = {
-            listOf(
-                // /sys/class/devfreq/*mali*/cur_freq (Hz)
-                File("/sys/class/devfreq").listFiles()?.flatMap { dir ->
-                    dir.listFiles()?.filter { it.name.contains("mali", ignoreCase = true) }?.map { File(it, "cur_freq") } ?: emptyList()
-                } ?: emptyList(),
-                // /sys/kernel/ged/hal/current_freqency (kHz)
-                listOf(File("/sys/kernel/ged/hal/current_freqency")),
-                // /sys/class/kgsl/kgsl-3d0/gpuclk (Hz)
-                listOf(File("/sys/class/kgsl/kgsl-3d0/gpuclk"))
-            ).flatten()
-        }
-    }
-
+class GpuFreqReader(private val candidatesProvider: () -> List<File> = {
+    val sysGpuPath = "/sys/class/kgsl/kgsl-3d0"
+    listOf(
+        File(sysGpuPath, "gpuclk"),
+        File(sysGpuPath, "devfreq/gpufreq/cur_freq"),
+        File(sysGpuPath, "gpufreq")
+    )
+}) {
     /**
-     * Tries known GPU freq paths in order. Returns GHz (Double) or null if none readable.
+     * Tries a few common locations for GPU frequency files. Returns the first readable frequency in GHz with two decimals, or null.
      */
     fun read(): Double? {
-        val files = pathResolver()
-        for (f in files) {
-            if (f.exists() && f.canRead()) {
-                try {
-                    val text = f.readText().trim()
-                    if (text.isEmpty()) continue
-                    val value = text.toLongOrNull() ?: continue
-                    return when (f.name.lowercase()) {
-                        "cur_freq", "gpuclk" -> {
-                            // likely in Hz
-                            val ghz = value.toDouble() / 1_000_000_000.0
-                            // round to 2 decimals
-                            (round(ghz * 100) / 100.0)
-                        }
-                        "current_freqency" -> {
-                            // spelled 'current_freqency' and is kHz according to spec
-                            val ghz = value.toDouble() / 1_000_000.0
-                            (round(ghz * 100) / 100.0)
-                        }
-                        else -> {
-                            // fallback: if value > 1e6 assume Hz, else kHz
-                            if (value > 1_000_000) {
-                                val ghz = value.toDouble() / 1_000_000_000.0
-                                (round(ghz * 100) / 100.0)
-                            } else {
-                                val ghz = value.toDouble() / 1_000_000.0
-                                (round(ghz * 100) / 100.0)
-                            }
-                        }
-                    }
-                } catch (_: Exception) {
+        val candidates = candidatesProvider()
+        for (f in candidates) {
+            if (!f.exists() || !f.canRead()) continue
+            try {
+                val text = f.readText().trim()
+                // Some files return Hz, others kHz
+                val asLong = text.toLongOrNull() ?: continue
+                // Heuristic: very large numbers (>= 10_000_000) are likely in Hz, smaller large numbers are kHz
+                val ghz = when {
+                    asLong >= 10_000_000L -> asLong.toDouble() / 1_000_000_000.0 // Hz -> GHz
+                    asLong >= 1000L -> asLong.toDouble() / 1_000_000.0 // kHz -> GHz
+                    else -> asLong.toDouble() / 1_000_000.0
                 }
+                // round to 2 decimals
+                val rounded = (round(ghz * 100) / 100.0)
+                return rounded
+            } catch (_: Exception) {
             }
         }
         return null

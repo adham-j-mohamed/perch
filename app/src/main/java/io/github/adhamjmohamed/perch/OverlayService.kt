@@ -3,6 +3,7 @@ package io.github.adhamjmohamed.perch
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -23,16 +24,33 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import io.github.adhamjmohamed.perch.metrics.CpuFreqReader
-import io.github.adhamjmohamed.perch.metrics.GpuFreqReader
-import io.github.adhamjmohamed.perch.metrics.MetricsFormatter
 
 class OverlayService : Service() {
+
+    companion object {
+        const val CHANNEL_ID = "overlay"
+        const val NOTIF_ID = 1
+
+        const val ACTION_PAUSE = "io.github.adhamjmohamed.perch.action.PAUSE"
+        const val ACTION_RESUME = "io.github.adhamjmohamed.perch.action.RESUME"
+        const val ACTION_SETTINGS = "io.github.adhamjmohamed.perch.action.SETTINGS"
+        const val ACTION_CLOSE = "io.github.adhamjmohamed.perch.action.CLOSE"
+    }
+
     private val scope = CoroutineScope(Dispatchers.Default)
     private var updateJob: Job? = null
     private lateinit var wm: WindowManager
     private var tv: TextView? = null
-    private var isScreenOn = true
+    private var paused = false
+
+    private var config: OverlayConfig = OverlayConfig.fromPrefs(emptyMap())
+    private val prefs by lazy { androidx.preference.PreferenceManager.getDefaultSharedPreferences(this) }
+    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, _ ->
+        val m = prefsToMap(sharedPreferences)
+        config = OverlayConfig.fromPrefs(m)
+        updateNotification()
+        refreshOverlayText()
+    }
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -46,9 +64,14 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
-        registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+        try { registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF)) } catch (_: Exception) {}
+        try { registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON)) } catch (_: Exception) {}
+
+        // Initial read of preferences
+        config = OverlayConfig.fromPrefs(prefsToMap(prefs))
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         createOverlay()
+        startForegroundNotification()
     }
 
     private fun createOverlay() {
@@ -66,9 +89,7 @@ class OverlayService : Service() {
             flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             gravity = Gravity.TOP or Gravity.END
             x = 0
-            // leave y = 0
             val endMarginDp = 96
-            // can't set margin directly; use x offset negative by dp
             x = dpToPx(endMarginDp)
             width = WindowManager.LayoutParams.WRAP_CONTENT
             height = WindowManager.LayoutParams.WRAP_CONTENT
@@ -82,6 +103,28 @@ class OverlayService : Service() {
     private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_PAUSE -> {
+                paused = true
+                tv?.visibility = android.view.View.GONE
+                updateNotification()
+            }
+            ACTION_RESUME -> {
+                paused = false
+                tv?.visibility = android.view.View.VISIBLE
+                updateNotification()
+            }
+            ACTION_CLOSE -> {
+                stopForeground(true)
+                stopSelf()
+            }
+            ACTION_SETTINGS -> {
+                // handled by pending intent
+            }
+            else -> {
+                // normal start
+            }
+        }
         startForegroundNotification()
         startUpdates()
         return START_STICKY
@@ -89,40 +132,13 @@ class OverlayService : Service() {
 
     private fun startForegroundNotification() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "perch_overlay"
+        val channelId = CHANNEL_ID
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(channelId, "Perch Overlay", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(channelId, getString(R.string.notification_channel_overlay), NotificationManager.IMPORTANCE_LOW)
             nm.createNotificationChannel(ch)
         }
-        val n: Notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Perch")
-            .setContentText("Overlay running")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .build()
-        startForeground(1, n)
-    }
-
-    private fun startUpdates() {
-        if (updateJob?.isActive == true) return
-        updateJob = scope.launch {
-            val cpuReader = CpuFreqReader()
-            val gpuReader = GpuFreqReader()
-            while (true) {
-                val cpu = cpuReader.read()
-                val gpu = gpuReader.read()
-                // RAM and temp omitted in this lightweight service implementation for now
-                val ram: Int? = null
-                val temp: Int? = null
-                val text = MetricsFormatter.format(cpu, gpu, ram, temp)
-                tv?.post { tv?.text = text }
-                delay(1000)
-            }
-        }
-    }
-
-    private fun stopUpdates() {
-        updateJob?.cancel()
-        updateJob = null
+        val n: Notification = buildNotification()
+        startForeground(NOTIF_ID, n)
     }
 
     override fun onDestroy() {
@@ -130,10 +146,74 @@ class OverlayService : Service() {
             tv?.let { wm.removeView(it) }
         } catch (_: Exception) {
         }
-        unregisterReceiver(screenReceiver)
+        try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         stopUpdates()
+        try { prefs.unregisterOnSharedPreferenceChangeListener(prefsListener) } catch (_: Exception) {}
+        try { stopForeground(true) } catch (_: Exception) {}
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun buildNotification(): Notification {
+        val settingsIntent = Intent(this, SettingsActivity::class.java)
+
+        val pauseIntent = Intent(this, OverlayService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE)
+        val pauseAction = PendingIntent.getService(this, 1, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
+        val settingsAction = PendingIntent.getActivity(this, 2, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
+        val closeAction = PendingIntent.getService(this, 3, Intent(this, OverlayService::class.java).setAction(ACTION_CLOSE), PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
+
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause))
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .addAction(0, if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause), pauseAction)
+            .addAction(0, getString(R.string.notification_settings), settingsAction)
+            .addAction(0, getString(R.string.notification_close), closeAction)
+            .setOngoing(true)
+
+        return builder.build()
+    }
+
+    private fun updateNotification() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NOTIF_ID, buildNotification())
+    }
+
+    private fun startUpdates() {
+        if (updateJob?.isActive == true) return
+        updateJob = scope.launch {
+            while (true) {
+                refreshOverlayText()
+                delay((config.intervalS * 1000).toLong())
+            }
+        }
+    }
+
+    private fun refreshOverlayText() {
+        val metrics = Metrics(cpuPercent = null, gpuPercent = null, ramBytes = null, tempCelsius = null, refreshRate = null)
+        val parts = MetricsFormatter.format(metrics, config)
+        val text = parts.joinToString(" · ")
+        tv?.post { tv?.text = text }
+    }
+
+    private fun stopUpdates() {
+        updateJob?.cancel()
+        updateJob = null
+    }
+
+    private fun prefsToMap(sharedPreferences: android.content.SharedPreferences): Map<String, Any?> {
+        val keys = listOf("show_cpu", "show_gpu", "show_ram", "show_temp", "show_refresh_rate", "position", "interval_s", "start_on_boot")
+        val m = mutableMapOf<String, Any?>()
+        for (k in keys) {
+            if (sharedPreferences.contains(k)) {
+                m[k] = sharedPreferences.all[k]
+            }
+        }
+        return m
+    }
+
+    private fun flagImmutable(): Int {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+    }
 }
