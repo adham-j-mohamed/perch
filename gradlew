@@ -16,7 +16,15 @@ if [[ ! -x "$DIST_BIN" ]]; then
     rm -rf "$TMP"
     exit 1
   fi
-  unzip -q "$TMP/gradle.zip" -d "$TMP"
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$TMP/gradle.zip" -d "$TMP"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -m zipfile -e "$TMP/gradle.zip" "$TMP"
+  else
+    echo "unzip or python3 is required to extract the Gradle distribution" >&2
+    rm -rf "$TMP"
+    exit 1
+  fi
   mv "$TMP/gradle-$GRADLE_VERSION" "$DIST_DIR"
   rm -rf "$TMP"
   echo "Gradle $GRADLE_VERSION installed to $DIST_DIR"
