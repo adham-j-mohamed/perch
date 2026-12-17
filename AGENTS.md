@@ -7,7 +7,7 @@
 3. Test: `./gradlew test --console=plain`.
 
 `./gradlew` finds the toolchain by itself when `JAVA_HOME` / `ANDROID_HOME` are not set, so no exports are needed.
-If you replace `gradlew` (for example with the official Gradle wrapper), keep that fallback.
+`gradlew` is the official Gradle wrapper plus a toolchain fallback block at the top; keep that block if the wrapper is regenerated.
 
 ## Coding rules
 1. No INTERNET permission in the Android manifest. Do not add `android.permission.INTERNET`.
