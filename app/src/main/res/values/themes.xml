@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App theme. Parent follows system dark mode (Material3 DayNight) and removes the default action bar. -->
-    <style name="Theme.Perch" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <style name="Theme.Perch" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize colors, typography, etc. if needed -->
     </style>
 </resources>
