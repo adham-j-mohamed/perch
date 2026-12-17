@@ -29,4 +29,15 @@ class GpuFreqReaderTest {
         // expecting 0.65 GHz rounded to 2 decimals
         Assert.assertEquals(0.65, v!!, 0.0)
     }
+
+    @Test
+    fun mediatekCandidateReads() {
+        val tmp = createTempDir(prefix = "gpufreq_test_mt")
+        val f = File(tmp, "mt_freq")
+        f.writeText("800000000") // 800 MHz -> 0.8 GHz
+        val reader = GpuFreqReader { listOf(f) }
+        val v = reader.read()
+        Assert.assertNotNull(v)
+        Assert.assertEquals(0.8, v!!, 0.0)
+    }
 }

@@ -8,7 +8,10 @@ class GpuFreqReader(private val candidatesProvider: () -> List<File> = {
     listOf(
         File(sysGpuPath, "gpuclk"),
         File(sysGpuPath, "devfreq/gpufreq/cur_freq"),
-        File(sysGpuPath, "gpufreq")
+        File(sysGpuPath, "gpufreq"),
+        // MediaTek candidates
+        File("/sys/class/devfreq/13000000.mali/cur_freq"),
+        File("/sys/kernel/ged/hal/current_freqency")
     )
 }) {
     /**
