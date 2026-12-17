@@ -1,0 +1,19 @@
+# Local toolchain (downloaded, not committed)
+.jdk/
+.sdk/
+.gradle-home/
+
+# Gradle / Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing
+*.jks
+*.keystore
+keystore.properties
