@@ -64,14 +64,29 @@ else
     exit 1
   fi
   mkdir -p "$SDK_DIR/cmdline-tools"
-  unzip -q "$TMP_DIR/tools.zip" -d "$TMP_DIR"
+  # Extract the zip. Prefer unzip, fall back to python3 -m zipfile
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -q "$TMP_DIR/tools.zip" -d "$TMP_DIR"
+  elif command -v python3 >/dev/null 2>&1; then
+    python3 -m zipfile -e "$TMP_DIR/tools.zip" "$TMP_DIR"
+  else
+    echo "unzip or python3 is required to extract the Android command-line tools" >&2
+    rm -rf "$TMP_DIR"
+    exit 1
+  fi
   # The zip usually contains a folder named cmdline-tools
   if [[ -d "$TMP_DIR/cmdline-tools" ]]; then
     mv "$TMP_DIR/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
   else
-    # Some zips contain 'tools' top-level
-    FIRST_DIR=$(find "$TMP_DIR" -maxdepth 1 -type d -name "*" | head -n1)
-    mv "$FIRST_DIR" "$SDK_DIR/cmdline-tools/latest"
+    # Some zips contain 'tools' or other top-level dir
+    FIRST_DIR=$(find "$TMP_DIR" -mindepth 1 -maxdepth 1 -type d | head -n1)
+    if [[ -n "$FIRST_DIR" ]]; then
+      mv "$FIRST_DIR" "$SDK_DIR/cmdline-tools/latest"
+    else
+      echo "Unexpected contents in Android command-line tools archive" >&2
+      rm -rf "$TMP_DIR"
+      exit 1
+    fi
   fi
   echo "Android command-line tools installed to $SDK_DIR"
   rm -rf "$TMP_DIR" && TMP_DIR=""
