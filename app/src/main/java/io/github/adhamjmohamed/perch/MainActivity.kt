@@ -22,7 +22,9 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val btn = Button(this).apply { text = "Start Overlay" }
+        val btnKeep = Button(this).apply { text = getString(R.string.keep_perch_title) }
         layout.addView(btn)
+        layout.addView(btnKeep)
         setContentView(layout)
 
         btn.setOnClickListener {
@@ -41,6 +43,11 @@ class MainActivity : AppCompatActivity() {
             // start the service
             val svc = Intent(this, OverlayService::class.java)
             ContextCompat.startForegroundService(this, svc)
+        }
+
+        btnKeep.setOnClickListener {
+            val intent = Intent(this, SetupGuideActivity::class.java)
+            startActivity(intent)
         }
     }
 }
