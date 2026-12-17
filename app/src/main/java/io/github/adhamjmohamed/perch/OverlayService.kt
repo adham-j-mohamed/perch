@@ -178,7 +178,7 @@ class OverlayService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause))
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_perch)
             .addAction(0, if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause), pauseAction)
             .addAction(0, getString(R.string.notification_settings), settingsAction)
             .addAction(0, getString(R.string.notification_close), closeAction)

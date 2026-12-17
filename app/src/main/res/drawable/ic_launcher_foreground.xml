@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Bar at the bottom -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M0,78 L108,78 L108,90 L0,90 Z" />
+
+    <!-- Simple bird shape (stylised) centered in a 66dp safe zone -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,48 C45,42 57,36 66,42 C75,48 78,56 72,60 C66,64 54,62 48,66 C42,70 36,66 30,60 C24,54 30,52 39,48 Z" />
+
+    <!-- beak -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M72,48 L84,46 L72,52 Z" />
+</vector>
