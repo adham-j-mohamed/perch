@@ -26,7 +26,7 @@ class OverlayService : Service() {
     private var paused = false
     private var config: OverlayConfig = OverlayConfig.fromPrefs(emptyMap())
     private val prefs by lazy { androidx.preference.PreferenceManager.getDefaultSharedPreferences(this) }
-    private val prefsListener = androidx.preference.SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
+    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
         // Rebuild config from all known keys whenever any preference changes
         val m = prefsToMap(sharedPreferences)
         config = OverlayConfig.fromPrefs(m)
