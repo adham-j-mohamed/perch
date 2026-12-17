@@ -20,6 +20,10 @@ Early development. Nothing to install yet.
 - **v2 – power mode:** a built-in wireless debugging connection (no extra apps) for real CPU and GPU load in
   percent, plus a list of apps by RAM usage with a Close button.
 
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
+
 ## Requirements
 
 Android 8.0 or newer. Developed and tested on a Xiaomi Redmi Pad 2 (HyperOS).
