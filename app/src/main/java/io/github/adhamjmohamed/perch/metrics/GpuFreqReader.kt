@@ -22,15 +22,11 @@ class GpuFreqReader(private val candidatesProvider: () -> List<File> = {
                 val text = f.readText().trim()
                 // Some files return Hz, others kHz
                 val asLong = text.toLongOrNull() ?: continue
-                val ghz = if (asLong > 1_000_000_000L) {
-                    // value in Hz
-                    asLong.toDouble() / 1_000_000_000.0
-                } else if (asLong > 1_000_000L) {
-                    // value in kHz
-                    asLong.toDouble() / 1_000_000.0
-                } else {
-                    // fallback: assume kHz
-                    asLong.toDouble() / 1_000_000.0
+                // Heuristic: very large numbers (>= 10_000_000) are likely in Hz, smaller large numbers are kHz
+                val ghz = when {
+                    asLong >= 10_000_000L -> asLong.toDouble() / 1_000_000_000.0 // Hz -> GHz
+                    asLong >= 1000L -> asLong.toDouble() / 1_000_000.0 // kHz -> GHz
+                    else -> asLong.toDouble() / 1_000_000.0
                 }
                 // round to 2 decimals
                 val rounded = (round(ghz * 100) / 100.0)
