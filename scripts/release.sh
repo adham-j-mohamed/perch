@@ -69,6 +69,7 @@ keyPassword=$storepass
 keyAlias=$keyalias
 EOF
   chmod 600 "$keystore_props"
+  chmod 600 "$keystore_file"
   echo "Keystore and properties created in $PERCH_KEYSTORE_DIR"
 fi
 
@@ -119,11 +120,14 @@ fi
 verify_out=$("$apksigner_path" verify --print-certs "$out_apk" 2>&1)
 echo "$verify_out"
 
-# extract fingerprint (first SHA1 or SHA-256 found)
-fingerprint=$(printf "%s" "$verify_out" | sed -n -E 's/^\s*(SHA1|SHA-256)?:?\s*([A-Fa-f0-9:]{10,})$/\1 \2/p' | head -n 1 || true)
-# fallback: print lines containing SHA
+# extract fingerprint (prefer SHA-256 then SHA-1)
+fingerprint=$(printf "%s" "$verify_out" | awk '{
+  if (match($0, /SHA-256[^A-Fa-f0-9]*([A-Fa-f0-9:]{20,})/, a)) {print "SHA-256 " a[1]; exit}
+  if (match($0, /SHA-1[^A-Fa-f0-9]*([A-Fa-f0-9:]{20,})/, a)) {print "SHA-1 " a[1]; exit}
+}' || true)
+# fallback: any long hex-like block
 if [ -z "$fingerprint" ]; then
-  fingerprint=$(printf "%s" "$verify_out" | grep -E "SHA1|SHA-256" || true)
+  fingerprint=$(printf "%s" "$verify_out" | grep -Eo '[A-Fa-f0-9:]{20,}' | head -n 1 || true)
 fi
 
 printf "Certificate fingerprint:\n%s\n" "$fingerprint"
@@ -131,14 +135,16 @@ printf "Certificate fingerprint:\n%s\n" "$fingerprint"
 if [ "$DRY_RUN" -eq 0 ]; then
   # create tag and GitHub release
   git tag -a "v$VERSION" -m "Perch $VERSION"
-  # prepare release notes: commits since last tag
+  # prepare release notes: commits since last tag in a secure temp file
   last_tag=$(git describe --tags --abbrev=0 2>/dev/null || true)
+  notes_tmp=$(mktemp)
   if [ -n "$last_tag" ]; then
-    git log "$last_tag"..HEAD --pretty=format:"- %s (%h)" > /tmp/perch_release_notes.txt
+    git log "$last_tag"..HEAD --pretty=format:"- %s (%h)" > "$notes_tmp"
   else
-    git log --pretty=format:"- %s (%h)" > /tmp/perch_release_notes.txt
+    git log --pretty=format:"- %s (%h)" > "$notes_tmp"
   fi
-  gh release create "v$VERSION" "$out_apk" --title "Perch $VERSION" --notes-file /tmp/perch_release_notes.txt
+  gh release create "v$VERSION" "$out_apk" --title "Perch $VERSION" --notes-file "$notes_tmp"
+  rm -f "$notes_tmp"
 fi
 
 echo "Done."
