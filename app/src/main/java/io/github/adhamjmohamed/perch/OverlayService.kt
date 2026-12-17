@@ -67,7 +67,6 @@ class OverlayService : Service() {
         try { registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF)) } catch (_: Exception) {}
         try { registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON)) } catch (_: Exception) {}
 
-        createNotificationChannel()
         // Initial read of preferences
         config = OverlayConfig.fromPrefs(prefsToMap(prefs))
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
