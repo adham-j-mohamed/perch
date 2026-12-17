@@ -5,7 +5,7 @@ import kotlin.math.round
 
 class CpuFreqReader(private val sysCpuPath: String = "/sys/devices/system/cpu") {
     /**
-     * Reads scaling_cur_freq from cpu* /cpufreq/scaling_cur_freq files (kHz).
+     * Reads scaling_cur_freq from cpuN/cpufreq/scaling_cur_freq files (kHz).
      * Skips missing or unreadable files. Returns highest core frequency in GHz with one decimal, or null.
      */
     fun read(): Double? {

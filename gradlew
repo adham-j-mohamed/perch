@@ -2,6 +2,18 @@
 # Minimal gradlew replacement that downloads Gradle 8.9 binary distribution to .gradle/gradle-8.9
 set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "$0")" && pwd)
+
+# Use the shared toolchain from scripts/setup-toolchain.sh when JAVA_HOME / ANDROID_HOME are not set,
+# so `./gradlew test` works in any clone or worktree without extra setup.
+TOOLCHAIN_DIR="${PERCH_TOOLCHAIN:-$HOME/.local/share/perch-toolchain}"
+if [[ -z "${JAVA_HOME:-}" && -d "$TOOLCHAIN_DIR/jdk" ]]; then
+  export JAVA_HOME="$TOOLCHAIN_DIR/jdk"
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+if [[ -z "${ANDROID_HOME:-}" && -d "$TOOLCHAIN_DIR/sdk" ]]; then
+  export ANDROID_HOME="$TOOLCHAIN_DIR/sdk"
+  export ANDROID_SDK_ROOT="$TOOLCHAIN_DIR/sdk"
+fi
 GRADLE_VERSION="8.9"
 DIST_DIR="$ROOT_DIR/.gradle/gradle-$GRADLE_VERSION"
 DIST_BIN="$DIST_DIR/bin/gradle"

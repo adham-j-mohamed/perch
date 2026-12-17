@@ -18,5 +18,5 @@ captures/
 *.keystore
 keystore.properties
 
-# Kotlin daemon / IDE logs
+# Kotlin compiler daemon data
 .kotlin/
