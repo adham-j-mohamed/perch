@@ -49,6 +49,8 @@ class OverlayService : Service() {
         val m = prefsToMap(sharedPreferences)
         config = OverlayConfig.fromPrefs(m)
         updateNotification()
+        // Update overlay placement and text
+        applyPlacement()
         refreshOverlayText()
     }
 
@@ -70,9 +72,12 @@ class OverlayService : Service() {
         // Initial read of preferences
         config = OverlayConfig.fromPrefs(prefsToMap(prefs))
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
-        createOverlay()
+        // Start foreground first on Android 14+ to avoid crashes
         startForegroundNotification()
+        createOverlay()
     }
+
+    private var windowParams: WindowManager.LayoutParams? = null
 
     private fun createOverlay() {
         tv = TextView(this).apply {
@@ -83,17 +88,24 @@ class OverlayService : Service() {
             setPadding(8, 0, 8, 0)
         }
 
+        // Determine placement
+        val placement = OverlayPlacement.of(config.position)
+
+        val statusBarHeightRes = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val statusBarHeightPx = if (statusBarHeightRes != 0) resources.getDimensionPixelSize(statusBarHeightRes) else dpToPx(24)
+
         val params = WindowManager.LayoutParams().apply {
             type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
             format = PixelFormat.TRANSLUCENT
             flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-            gravity = Gravity.TOP or Gravity.END
-            x = 0
-            val endMarginDp = 96
-            x = dpToPx(endMarginDp)
+            gravity = placement.gravity
+            // x: offset from edge in px
+            x = dpToPx(placement.xOffsetDp)
+            y = 0
             width = WindowManager.LayoutParams.WRAP_CONTENT
-            height = WindowManager.LayoutParams.WRAP_CONTENT
+            height = statusBarHeightPx
         }
+        windowParams = params
         try {
             wm.addView(tv, params)
         } catch (_: Exception) {
@@ -191,7 +203,25 @@ class OverlayService : Service() {
     }
 
     private fun refreshOverlayText() {
-        val metrics = Metrics(cpuPercent = null, gpuPercent = null, ramBytes = null, tempCelsius = null, refreshRate = null)
+        // Read metrics on background dispatcher
+        val cpuGhz = try { io.github.adhamjmohamed.perch.metrics.CpuFreqReader().read() } catch (_: Exception) { null }
+        val gpuGhz = try { io.github.adhamjmohamed.perch.metrics.GpuFreqReader().read() } catch (_: Exception) { null }
+        val ramPercent = try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            io.github.adhamjmohamed.perch.metrics.RamReader.read(am)
+        } catch (_: Exception) { null }
+        val tempC = try { io.github.adhamjmohamed.perch.metrics.BatteryTempReader.read(this) } catch (_: Exception) { null }
+        val refresh = try { wm.defaultDisplay?.refreshRate?.toDouble() } catch (_: Exception) { null }
+
+        val metrics = Metrics(
+            cpuGhz = cpuGhz,
+            cpuPercent = null,
+            gpuGhz = gpuGhz,
+            gpuPercent = null,
+            ramPercent = ramPercent,
+            tempC = tempC,
+            refreshRateHz = refresh
+        )
         val parts = MetricsFormatter.format(metrics, config)
         val text = parts.joinToString(" · ")
         tv?.post { tv?.text = text }
@@ -211,6 +241,18 @@ class OverlayService : Service() {
             }
         }
         return m
+    }
+
+    private fun applyPlacement() {
+        val p = windowParams ?: return
+        val placement = OverlayPlacement.of(config.position)
+        p.gravity = placement.gravity
+        p.x = dpToPx(placement.xOffsetDp)
+        p.y = 0
+        try {
+            tv?.let { wm.updateViewLayout(it, p) }
+        } catch (_: Exception) {
+        }
     }
 
     private fun flagImmutable(): Int {

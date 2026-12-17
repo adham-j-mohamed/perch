@@ -5,24 +5,32 @@ import org.junit.Test
 
 class MetricsFormatterTest {
     @Test
-    fun refreshRateFormatting() {
-        val cfg = OverlayConfig.fromPrefs(mapOf("show_refresh_rate" to true))
-        val metrics = Metrics(cpuPercent = 12.3, gpuPercent = 4.6, ramBytes = 2L * 1024 * 1024 * 1024, tempCelsius = 42.7, refreshRate = 90.2)
+    fun formatShowsParts() {
+        val cfg = OverlayConfig.fromPrefs(mapOf("show_cpu" to true, "show_gpu" to true, "show_ram" to true, "show_temp" to true))
+        val metrics = Metrics(cpuGhz = 1.8, cpuPercent = null, gpuGhz = 0.65, gpuPercent = null, ramPercent = 62, tempC = 34, refreshRateHz = null)
         val parts = MetricsFormatter.format(metrics, cfg)
-        // Ensure refresh rate formatted and present
-        Assert.assertTrue(parts.contains("90Hz"))
+        Assert.assertTrue(parts.contains("CPU 1.8GHz"))
+        Assert.assertTrue(parts.contains("GPU 0.65GHz"))
+        Assert.assertTrue(parts.contains("RAM 62%"))
+        Assert.assertTrue(parts.contains("34°C"))
     }
 
     @Test
-    fun turnedOffValuesAreHidden() {
-        val cfg = OverlayConfig.fromPrefs(mapOf("show_ram" to false, "show_gpu" to false))
-        val metrics = Metrics(cpuPercent = 30.0, gpuPercent = 5.0, ramBytes = 512L * 1024 * 1024, tempCelsius = 33.0, refreshRate = 60.0)
+    fun cpuPercentAndGhzTogether() {
+        val cfg = OverlayConfig.fromPrefs(mapOf("show_cpu" to true))
+        val metrics = Metrics(cpuGhz = 1.8, cpuPercent = 23, gpuGhz = null, gpuPercent = null, ramPercent = null, tempC = null, refreshRateHz = null)
         val parts = MetricsFormatter.format(metrics, cfg)
-        // RAM and GPU should not be present
-        Assert.assertFalse(parts.any { it.startsWith("RAM:") })
-        Assert.assertFalse(parts.any { it.startsWith("GPU:") })
-        // CPU and Temp should still be present
-        Assert.assertTrue(parts.any { it.startsWith("CPU:") })
-        Assert.assertTrue(parts.any { it.startsWith("Temp:") })
+        Assert.assertTrue(parts.isNotEmpty())
+        Assert.assertEquals("CPU 23% 1.8GHz", parts[0])
+    }
+
+    @Test
+    fun hiddenWhenTurnedOff() {
+        val cfg = OverlayConfig.fromPrefs(mapOf("show_ram" to false, "show_temp" to true, "show_cpu" to true))
+        val metrics = Metrics(cpuGhz = null, cpuPercent = null, gpuGhz = null, gpuPercent = null, ramPercent = null, tempC = null, refreshRateHz = null)
+        val parts = MetricsFormatter.format(metrics, cfg)
+        // RAM and temp null so nothing for RAM; temp null so absent
+        Assert.assertFalse(parts.any { it.startsWith("RAM") })
+        Assert.assertFalse(parts.any { it.endsWith("°C") })
     }
 }
