@@ -1,19 +1,20 @@
-Lead with the next action: to set up the toolchain, run:
+# Perch: notes for people and coding agents
 
-1. ./scripts/setup-toolchain.sh
-2. ./scripts/build.sh
+## Setup, build and test
+1. Once per machine: `./scripts/setup-toolchain.sh` installs JDK 17 and the Android SDK into
+   `${PERCH_TOOLCHAIN:-$HOME/.local/share/perch-toolchain}`.
+2. Build: `./scripts/build.sh` (runs `./gradlew assembleDebug`).
+3. Test: `./gradlew test --console=plain`.
 
-Project rules for people and coding agents:
-- Build: scripts/build.sh (uses ./gradlew assembleDebug)
-- Test: ./gradlew test
-- Setup: scripts/setup-toolchain.sh installs JDK 17 and Android SDK command-line tools into ${PERCH_TOOLCHAIN:-$HOME/.local/share/perch-toolchain}
+`./gradlew` finds the toolchain by itself when `JAVA_HOME` / `ANDROID_HOME` are not set, so no exports are needed.
+If you replace `gradlew` (for example with the official Gradle wrapper), keep that fallback.
 
-Coding rules:
-1. No INTERNET permission in the Android manifest. Do not add android.permission.INTERNET.
-2. All UI text must be English and placed in res/values/strings.xml.
-3. Parsers and core logic must be written in pure Kotlin and covered by unit tests in app/src/test/kotlin.
+## Coding rules
+1. No INTERNET permission in the Android manifest. Do not add `android.permission.INTERNET`.
+2. All UI text is English and lives in `res/values/strings.xml`.
+3. Parsers and core logic are pure Kotlin with unit tests in `app/src/test/kotlin`.
 
-Notes for agents:
-- Do not modify files outside this repository.
-- Do not run sudo.
-- Before making changes, create a branch named ronja/1-gradle-project-skeleton-and-toolchain-sc (this branch was used to implement the initial skeleton).
+## For agents
+- Work on the branch you were given; never push to `main` (it is protected: a PR and a green `ronja/review`
+  status are required).
+- Do not modify files outside this repository. Do not run sudo.
