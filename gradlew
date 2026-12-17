@@ -26,6 +26,10 @@ if [[ ! -x "$DIST_BIN" ]]; then
     exit 1
   fi
   mv "$TMP/gradle-$GRADLE_VERSION" "$DIST_DIR"
+  # Ensure the gradle launcher is executable
+  if [[ -f "$DIST_DIR/bin/gradle" ]]; then
+    chmod +x "$DIST_DIR/bin/gradle"
+  fi
   rm -rf "$TMP"
   echo "Gradle $GRADLE_VERSION installed to $DIST_DIR"
 fi
