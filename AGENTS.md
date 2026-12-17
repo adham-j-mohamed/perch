@@ -18,3 +18,14 @@ If you replace `gradlew` (for example with the official Gradle wrapper), keep th
 - Work on the branch you were given; never push to `main` (it is protected: a PR and a green `ronja/review`
   status are required).
 - Do not modify files outside this repository. Do not run sudo.
+
+## Tests and README
+
+1. Every PR that adds or changes logic adds or updates unit tests in `app/src/test/kotlin`, in the same PR.
+2. Keep Android API calls behind thin wrappers and test the pure Kotlin logic (parsers, formatters, decision functions). Android classes such as `Intent`, `Uri`, `Log` and `Context` throw in local unit tests, so do not use them in tested code.
+3. Run `./gradlew test --console=plain` before pushing.
+4. A bug fix includes a test that fails without the fix.
+5. A PR without tests for new logic gets `changes needed` in review.
+6. Every PR that changes features, permissions, setup, build or install steps updates `README.md` in the same PR. The README describes the current state of `main`.
+7. Acceptance criteria marked `(manual)` and test-plan items marked "Manual" are checked by Adde on a device after merge. Agents do not run them and reviewers do not count them as unmet.
+8. Agents never create tags, GitHub Releases or signing keys (see the release rule if present).
