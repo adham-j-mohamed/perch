@@ -5,11 +5,25 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.os.Build
 import android.os.IBinder
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.WindowManager
+import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class OverlayService : Service() {
 
@@ -23,71 +37,127 @@ class OverlayService : Service() {
         const val ACTION_CLOSE = "io.github.adhamjmohamed.perch.action.CLOSE"
     }
 
+    private val scope = CoroutineScope(Dispatchers.Default)
+    private var updateJob: Job? = null
+    private lateinit var wm: WindowManager
+    private var tv: TextView? = null
     private var paused = false
+
     private var config: OverlayConfig = OverlayConfig.fromPrefs(emptyMap())
     private val prefs by lazy { androidx.preference.PreferenceManager.getDefaultSharedPreferences(this) }
-    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
-        // Rebuild config from all known keys whenever any preference changes
+    private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, _ ->
         val m = prefsToMap(sharedPreferences)
         config = OverlayConfig.fromPrefs(m)
-        // Apply changes to the overlay view if any (omitted). For now update notification to reflect changes immediately.
         updateNotification()
+        refreshOverlayText()
+    }
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> stopUpdates()
+                Intent.ACTION_SCREEN_ON -> startUpdates()
+            }
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
+        wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        try { registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF)) } catch (_: Exception) {}
+        try { registerReceiver(screenReceiver, IntentFilter(Intent.ACTION_SCREEN_ON)) } catch (_: Exception) {}
+
         createNotificationChannel()
         // Initial read of preferences
         config = OverlayConfig.fromPrefs(prefsToMap(prefs))
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
+        createOverlay()
         startForeground(NOTIF_ID, buildNotification())
     }
+
+    private fun createOverlay() {
+        tv = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#59000000"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            typeface = Typeface.MONOSPACE
+            setPadding(8, 0, 8, 0)
+        }
+
+        val params = WindowManager.LayoutParams().apply {
+            type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
+            format = PixelFormat.TRANSLUCENT
+            flags = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            gravity = Gravity.TOP or Gravity.END
+            x = 0
+            val endMarginDp = 96
+            x = dpToPx(endMarginDp)
+            width = WindowManager.LayoutParams.WRAP_CONTENT
+            height = WindowManager.LayoutParams.WRAP_CONTENT
+        }
+        try {
+            wm.addView(tv, params)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun dpToPx(dp: Int): Int = (dp * resources.displayMetrics.density).toInt()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_PAUSE -> {
                 paused = true
+                tv?.visibility = android.view.View.GONE
                 updateNotification()
-                // Hide overlay view: implementation omitted here
             }
             ACTION_RESUME -> {
                 paused = false
+                tv?.visibility = android.view.View.VISIBLE
                 updateNotification()
-                // Show overlay view: implementation omitted here
             }
             ACTION_CLOSE -> {
                 stopSelf()
             }
             ACTION_SETTINGS -> {
-                // Settings action handled via PendingIntent to activity; nothing here
+                // handled by pending intent
+            }
+            else -> {
+                // normal start
             }
         }
+        startForegroundNotification()
+        startUpdates()
         return START_STICKY
     }
 
+    private fun startForegroundNotification() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = CHANNEL_ID
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(channelId, getString(R.string.notification_channel_overlay), NotificationManager.IMPORTANCE_LOW)
+            nm.createNotificationChannel(ch)
+        }
+        val n: Notification = buildNotification()
+        startForeground(NOTIF_ID, n)
+    }
+
     override fun onDestroy() {
+        try {
+            tv?.let { wm.removeView(it) }
+        } catch (_: Exception) {
+        }
+        try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
+        stopUpdates()
+        try { prefs.unregisterOnSharedPreferenceChangeListener(prefsListener) } catch (_: Exception) {}
         super.onDestroy()
-        prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
-        // Cleanup overlay view if any
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val ch = NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel_overlay), NotificationManager.IMPORTANCE_LOW)
-            mgr.createNotificationChannel(ch)
-        }
-    }
-
     private fun buildNotification(): Notification {
-        val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
         val settingsIntent = Intent(this, SettingsActivity::class.java)
         val settingsPending = PendingIntent.getActivity(this, 0, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
 
-        val actionIntent = Intent(this, OverlayService::class.java)
         val pauseIntent = Intent(this, OverlayService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE)
         val pauseAction = PendingIntent.getService(this, 1, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
         val settingsAction = PendingIntent.getActivity(this, 2, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
@@ -106,8 +176,30 @@ class OverlayService : Service() {
     }
 
     private fun updateNotification() {
-        val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        mgr.notify(NOTIF_ID, buildNotification())
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        nm.notify(NOTIF_ID, buildNotification())
+    }
+
+    private fun startUpdates() {
+        if (updateJob?.isActive == true) return
+        updateJob = scope.launch {
+            while (true) {
+                refreshOverlayText()
+                delay((config.intervalS * 1000).toLong())
+            }
+        }
+    }
+
+    private fun refreshOverlayText() {
+        val metrics = Metrics(cpuPercent = null, gpuPercent = null, ramBytes = null, tempCelsius = null, refreshRate = null)
+        val parts = MetricsFormatter.format(metrics, config)
+        val text = parts.joinToString(" · ")
+        tv?.post { tv?.text = text }
+    }
+
+    private fun stopUpdates() {
+        updateJob?.cancel()
+        updateJob = null
     }
 
     private fun prefsToMap(sharedPreferences: android.content.SharedPreferences): Map<String, Any?> {
