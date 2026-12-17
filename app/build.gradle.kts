@@ -59,3 +59,21 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
 }
+
+// Robolectric downloads android-all at test time, which fails on CI runners
+// (AssertionError in MavenArtifactFetcher). Let Gradle resolve the jar instead and
+// run Robolectric offline against it. The version matches targetSdk 35.
+val robolectricRuntime: Configuration by configurations.creating
+dependencies {
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
+val robolectricDepsDir = layout.buildDirectory.dir("robolectric-deps")
+val copyRobolectricDeps by tasks.registering(Copy::class) {
+    from(robolectricRuntime)
+    into(robolectricDepsDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricDeps)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDepsDir.get().asFile.absolutePath)
+}

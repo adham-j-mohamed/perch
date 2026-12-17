@@ -5,6 +5,7 @@
    `${PERCH_TOOLCHAIN:-$HOME/.local/share/perch-toolchain}`.
 2. Build: `./scripts/build.sh` (runs `./gradlew assembleDebug`).
 3. Test: `./gradlew test --console=plain`.
+4. CI: GitHub Actions runs `./gradlew test assembleDebug` on every pull request; a failing `test` check blocks merges.
 
 `./gradlew` finds the toolchain by itself when `JAVA_HOME` / `ANDROID_HOME` are not set, so no exports are needed.
 `gradlew` is the official Gradle wrapper plus a toolchain fallback block at the top; keep that block if the wrapper is regenerated.

@@ -28,6 +28,14 @@ Apache-2.0. See [LICENSE](LICENSE).
 
 Android 8.0 or newer. Developed and tested on a Xiaomi Redmi Pad 2 (HyperOS).
 
+## Build from source
+
+CI runs `./gradlew test assembleDebug` on every pull request. To build locally run:
+
+```
+./gradlew test assembleDebug --console=plain
+```
+
 ## Permissions
 
 Perch does not request INTERNET. It requires the following permissions:
