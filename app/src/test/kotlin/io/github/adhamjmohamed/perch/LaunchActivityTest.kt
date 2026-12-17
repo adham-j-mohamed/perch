@@ -3,6 +3,7 @@ package io.github.adhamjmohamed.perch
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import org.junit.Test
+import org.junit.Assert.assertEquals
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -13,7 +14,7 @@ class LaunchActivityTest {
     fun mainActivity_reachesResumed() {
         val scenario = ActivityScenario.launch(MainActivity::class.java)
         scenario.use {
-            assert(it.state == Lifecycle.State.RESUMED)
+            assertEquals(Lifecycle.State.RESUMED, it.state)
         }
     }
 
@@ -21,7 +22,7 @@ class LaunchActivityTest {
     fun settingsActivity_reachesResumed() {
         val scenario = ActivityScenario.launch(SettingsActivity::class.java)
         scenario.use {
-            assert(it.state == Lifecycle.State.RESUMED)
+            assertEquals(Lifecycle.State.RESUMED, it.state)
         }
     }
 
@@ -29,7 +30,7 @@ class LaunchActivityTest {
     fun setupGuideActivity_reachesResumed() {
         val scenario = ActivityScenario.launch(SetupGuideActivity::class.java)
         scenario.use {
-            assert(it.state == Lifecycle.State.RESUMED)
+            assertEquals(Lifecycle.State.RESUMED, it.state)
         }
     }
 }
