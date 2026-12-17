@@ -3,6 +3,16 @@
  - On Xiaomi/HyperOS devices the Autostart step must be visible and each button should open
    a settings screen (or fall back to the App Details screen). This cannot be validated by
    unit tests and must be verified manually on a Xiaomi device as described in the PR.
+
+ Manual verification checklist (for the reviewer on a Xiaomi-family device):
+ 1) Open the app, tap "Keep Perch running" from the main screen. Verify the Autostart step is shown.
+ 2) Tap the Battery button: the system "Ignore battery optimizations" screen should open, or the
+    App Details settings if the former is not available.
+ 3) Tap the Autostart button: Xiaomi's Autostart management screen should open, or the App Details
+    settings if the explicit MIUI activity is unavailable.
+ 4) Tap the Overlay button: the system overlay permission screen should open for Perch.
+
+ Document the manual check in the PR if all steps behave as expected.
 */
 package io.github.adhamjmohamed.perch
 
