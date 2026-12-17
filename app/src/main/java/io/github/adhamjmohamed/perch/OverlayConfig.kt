@@ -28,7 +28,13 @@ data class OverlayConfig(
                 val v = map[key]
                 return when (v) {
                     is Boolean -> v
-                    is String -> v.equals("true", ignoreCase = true)
+                    is String -> {
+                        when (v.lowercase()) {
+                            "true" -> true
+                            "false" -> false
+                            else -> default
+                        }
+                    }
                     is Number -> v.toInt() != 0
                     else -> default
                 }
