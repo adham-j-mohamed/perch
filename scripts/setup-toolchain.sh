@@ -88,6 +88,10 @@ else
       exit 1
     fi
   fi
+  # Ensure sdkmanager and other tools are executable
+  if [[ -d "$SDK_DIR/cmdline-tools/latest/bin" ]]; then
+    chmod +x "$SDK_DIR/cmdline-tools/latest/bin"/* || true
+  fi
   echo "Android command-line tools installed to $SDK_DIR"
   rm -rf "$TMP_DIR" && TMP_DIR=""
 fi
