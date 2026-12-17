@@ -24,10 +24,22 @@ class OverlayService : Service() {
     }
 
     private var paused = false
+    private var config: OverlayConfig = OverlayConfig.fromPrefs(emptyMap())
+    private val prefs by lazy { androidx.preference.PreferenceManager.getDefaultSharedPreferences(this) }
+    private val prefsListener = androidx.preference.SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
+        // Rebuild config from all known keys whenever any preference changes
+        val m = prefsToMap(sharedPreferences)
+        config = OverlayConfig.fromPrefs(m)
+        // Apply changes to the overlay view if any (omitted). For now update notification to reflect changes immediately.
+        updateNotification()
+    }
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        // Initial read of preferences
+        config = OverlayConfig.fromPrefs(prefsToMap(prefs))
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         startForeground(NOTIF_ID, buildNotification())
     }
 
@@ -55,6 +67,7 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         // Cleanup overlay view if any
     }
 
@@ -75,8 +88,9 @@ class OverlayService : Service() {
         val settingsPending = PendingIntent.getActivity(this, 0, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
 
         val actionIntent = Intent(this, OverlayService::class.java)
-        val pauseAction = PendingIntent.getService(this, 1, actionIntent.setAction(if (paused) ACTION_RESUME else ACTION_PAUSE), PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
-        val settingsAction = PendingIntent.getService(this, 2, Intent(this, OverlayService::class.java).setAction(ACTION_SETTINGS), PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
+        val pauseIntent = Intent(this, OverlayService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE)
+        val pauseAction = PendingIntent.getService(this, 1, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
+        val settingsAction = PendingIntent.getActivity(this, 2, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
         val closeAction = PendingIntent.getService(this, 3, Intent(this, OverlayService::class.java).setAction(ACTION_CLOSE), PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -84,7 +98,7 @@ class OverlayService : Service() {
             .setContentText(if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .addAction(0, if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause), pauseAction)
-            .addAction(0, getString(R.string.notification_settings), settingsPending)
+            .addAction(0, getString(R.string.notification_settings), settingsAction)
             .addAction(0, getString(R.string.notification_close), closeAction)
             .setOngoing(true)
 
@@ -94,6 +108,17 @@ class OverlayService : Service() {
     private fun updateNotification() {
         val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         mgr.notify(NOTIF_ID, buildNotification())
+    }
+
+    private fun prefsToMap(sharedPreferences: android.content.SharedPreferences): Map<String, Any?> {
+        val keys = listOf("show_cpu", "show_gpu", "show_ram", "show_temp", "show_refresh_rate", "position", "interval_s", "start_on_boot")
+        val m = mutableMapOf<String, Any?>()
+        for (k in keys) {
+            if (sharedPreferences.contains(k)) {
+                m[k] = sharedPreferences.all[k]
+            }
+        }
+        return m
     }
 
     private fun flagImmutable(): Int {
