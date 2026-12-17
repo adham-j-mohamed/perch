@@ -30,3 +30,5 @@
 6. Every PR that changes features, permissions, setup, build or install steps updates `README.md` in the same PR. The README describes the current state of `main`.
 7. Acceptance criteria marked `(manual)` and test-plan items marked "Manual" are checked by Adde on a device after merge. Agents do not run them and reviewers do not count them as unmet.
 8. Agents never create tags, GitHub Releases or signing keys (see the release rule if present).
+
+- Release (Adde only): `scripts/release.sh <version>`. Agents may run only `scripts/release.sh --dry-run <version>` with `PERCH_KEYSTORE_DIR` set to a temporary directory, and must never create a tag, a GitHub Release or a real keystore.

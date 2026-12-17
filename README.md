@@ -36,6 +36,8 @@ CI runs `./gradlew test assembleDebug` on every pull request. To build locally r
 ./gradlew test assembleDebug --console=plain
 ```
 
+Releasing: use `scripts/release.sh <version>` to produce a signed release APK and (optionally) create a GitHub Release. Agents must run only the dry-run mode: `PERCH_KEYSTORE_DIR=$(mktemp -d) scripts/release.sh --dry-run <version>`.
+
 ## Permissions
 
 Perch does not request INTERNET. It requires the following permissions:

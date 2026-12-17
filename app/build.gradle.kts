@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application") version "8.7.0"
     id("org.jetbrains.kotlin.android") version "2.0.21"
@@ -8,19 +10,42 @@ android {
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
+    // versionName and versionCode may be provided via -PversionName and -PversionCode
     defaultConfig {
         applicationId = "io.github.adhamjmohamed.perch"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing: read keystore properties from PERCH_KEYSTORE_DIR or ~/.config/perch if present.
+    val perchKeystoreDirPath = System.getenv("PERCH_KEYSTORE_DIR") ?: System.getProperty("user.home") + "/.config/perch"
+    val perchKeystoreDirFile = file(perchKeystoreDirPath)
+    val keystoreFile = file("$perchKeystoreDirPath/release.jks")
+    val keystorePropsFile = file("$perchKeystoreDirPath/keystore.properties")
+    val keystoreProps = Properties()
+    if (keystorePropsFile.exists()) {
+        keystoreProps.load(keystorePropsFile.inputStream())
+        signingConfigs {
+            create("perchRelease") {
+                storeFile = keystoreFile
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Attach signing config only if it was created (keystore properties existed)
+            if (signingConfigs.findByName("perchRelease") != null) {
+                signingConfig = signingConfigs.getByName("perchRelease")
+            }
         }
     }
 
