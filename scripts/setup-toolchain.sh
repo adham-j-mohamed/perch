@@ -17,10 +17,8 @@ trap cleanup EXIT
 
 echo "Using toolchain dir: $TOOLCHAIN_DIR"
 
-if [[ -d "$JDK_DIR" && -d "$SDK_DIR" ]]; then
-  echo "Toolchain already installed in $TOOLCHAIN_DIR"
-  exit 0
-fi
+# Do not early-exit: even if the directories exist, ensure required SDK packages are installed
+
 
 # 1) Install Temurin JDK 17 to $JDK_DIR (skip if present)
 if [[ -d "$JDK_DIR" ]]; then
