@@ -71,7 +71,7 @@ class OverlayService : Service() {
         config = OverlayConfig.fromPrefs(prefsToMap(prefs))
         prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         createOverlay()
-        startForeground(NOTIF_ID, buildNotification())
+        startForegroundNotification()
     }
 
     private fun createOverlay() {
@@ -115,6 +115,7 @@ class OverlayService : Service() {
                 updateNotification()
             }
             ACTION_CLOSE -> {
+                stopForeground(true)
                 stopSelf()
             }
             ACTION_SETTINGS -> {
@@ -148,6 +149,7 @@ class OverlayService : Service() {
         try { unregisterReceiver(screenReceiver) } catch (_: Exception) {}
         stopUpdates()
         try { prefs.unregisterOnSharedPreferenceChangeListener(prefsListener) } catch (_: Exception) {}
+        try { stopForeground(true) } catch (_: Exception) {}
         super.onDestroy()
     }
 
@@ -155,7 +157,6 @@ class OverlayService : Service() {
 
     private fun buildNotification(): Notification {
         val settingsIntent = Intent(this, SettingsActivity::class.java)
-        val settingsPending = PendingIntent.getActivity(this, 0, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
 
         val pauseIntent = Intent(this, OverlayService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE)
         val pauseAction = PendingIntent.getService(this, 1, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())

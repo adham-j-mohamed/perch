@@ -13,7 +13,7 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".SettingsActivity" android:exported="false" android:theme="@style/Theme.MaterialComponents.DayNight.DarkActionBar" />
+        <activity android:name=".SettingsActivity" android:exported="false" android:theme="@style/Theme.Material3.DayNight" />
 
         <service android:name=".OverlayService" android:exported="false" android:foregroundServiceType="specialUse" />
 
