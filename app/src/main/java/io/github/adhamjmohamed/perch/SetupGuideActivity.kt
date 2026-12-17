@@ -1,3 +1,9 @@
+/*
+ Manual verification required (see PR adham-j-mohamed/perch#27):
+ - On Xiaomi/HyperOS devices the Autostart step must be visible and each button should open
+   a settings screen (or fall back to the App Details screen). This cannot be validated by
+   unit tests and must be verified manually on a Xiaomi device as described in the PR.
+*/
 package io.github.adhamjmohamed.perch
 
 import android.app.Activity
