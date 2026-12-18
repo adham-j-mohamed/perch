@@ -40,6 +40,7 @@ The README lists the exact `<uses-permission>` entries from `app/src/main/Androi
 - Battery temperature
 - Optional: refresh rate when available
 
+Note: when Power mode is connected, the overlay also shows CPU and GPU load in percent in addition to frequencies.
 ## Keep Perch running (HyperOS)
 
 HyperOS (Xiaomi) may stop background services unless the app is exempted from battery optimizations and Autostart is enabled. Perch includes a small in-app guide under "Keep Perch running" that opens the following settings screens:
