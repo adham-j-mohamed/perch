@@ -52,7 +52,7 @@ class OverlayService : Service() {
         updateNotification()
         // Update overlay placement and text
         applyPlacement()
-        refreshOverlayText()
+        scope.launch { refreshOverlayText() }
     }
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -220,10 +220,31 @@ class OverlayService : Service() {
         }
     }
 
-    private fun refreshOverlayText() {
+    private suspend fun refreshOverlayText() {
         // Read metrics on background dispatcher
-        val cpuGhz = try { io.github.adhamjmohamed.perch.metrics.CpuFreqReader().read() } catch (_: Exception) { null }
-        val gpuGhz = try { io.github.adhamjmohamed.perch.metrics.GpuFreqReader().read() } catch (_: Exception) { null }
+        var cpuGhz: Double? = null
+        var gpuGhz: Double? = null
+        var cpuPercent: Int? = null
+        var gpuPercent: Int? = null
+
+        if (io.github.adhamjmohamed.perch.power.PowerStateHolder.state == io.github.adhamjmohamed.perch.power.PowerState.CONNECTED) {
+            try {
+                val conn = io.github.adhamjmohamed.perch.power.AdbConnection(this)
+                val shell = io.github.adhamjmohamed.perch.power.AdbShell(conn)
+                val sampler = io.github.adhamjmohamed.perch.power.PowerSampler(shell)
+                val sample = sampler.sample()
+                cpuPercent = sample.cpuPercent
+                gpuPercent = sample.gpuPercent
+                cpuGhz = sample.cpuGhzFallback
+                gpuGhz = sample.gpuGhzFallback
+            } catch (_: Exception) {
+                // Fall through to GHz-only readers below
+            }
+        }
+
+        if (cpuGhz == null) cpuGhz = try { io.github.adhamjmohamed.perch.metrics.CpuFreqReader().read() } catch (_: Exception) { null }
+        if (gpuGhz == null) gpuGhz = try { io.github.adhamjmohamed.perch.metrics.GpuFreqReader().read() } catch (_: Exception) { null }
+
         val ramPercent = try {
             val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
             io.github.adhamjmohamed.perch.metrics.RamReader.read(am)
@@ -233,9 +254,9 @@ class OverlayService : Service() {
 
         val metrics = Metrics(
             cpuGhz = cpuGhz,
-            cpuPercent = null,
+            cpuPercent = cpuPercent,
             gpuGhz = gpuGhz,
-            gpuPercent = null,
+            gpuPercent = gpuPercent,
             ramPercent = ramPercent,
             tempC = tempC,
             refreshRateHz = refresh
