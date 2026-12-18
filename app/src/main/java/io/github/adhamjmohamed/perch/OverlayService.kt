@@ -34,6 +34,7 @@ class OverlayService : Service() {
         const val ACTION_PAUSE = "io.github.adhamjmohamed.perch.action.PAUSE"
         const val ACTION_RESUME = "io.github.adhamjmohamed.perch.action.RESUME"
         const val ACTION_SETTINGS = "io.github.adhamjmohamed.perch.action.SETTINGS"
+        const val ACTION_RECONNECT = "io.github.adhamjmohamed.perch.action.RECONNECT"
         const val ACTION_CLOSE = "io.github.adhamjmohamed.perch.action.CLOSE"
     }
 
@@ -133,6 +134,12 @@ class OverlayService : Service() {
             ACTION_SETTINGS -> {
                 // handled by pending intent
             }
+            ACTION_RECONNECT -> {
+                // User tapped Reconnect from the notification. For now update the
+                // power state to OFF so overlays and other components can react.
+                io.github.adhamjmohamed.perch.power.PowerStateHolder.state = io.github.adhamjmohamed.perch.power.PowerState.OFF
+                updateNotification()
+            }
             else -> {
                 // normal start
             }
@@ -169,19 +176,30 @@ class OverlayService : Service() {
 
     private fun buildNotification(): Notification {
         val settingsIntent = Intent(this, SettingsActivity::class.java)
+        val settingsAction = PendingIntent.getActivity(this, 2, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
 
         val pauseIntent = Intent(this, OverlayService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE)
         val pauseAction = PendingIntent.getService(this, 1, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
-        val settingsAction = PendingIntent.getActivity(this, 2, settingsIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
         val closeAction = PendingIntent.getService(this, 3, Intent(this, OverlayService::class.java).setAction(ACTION_CLOSE), PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
+
+        // Decide whether to show Reconnect instead of Settings. When Reconnect is shown
+        // the content intent still opens SettingsActivity so users can reach settings.
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val powerEnabled = prefs.getBoolean("power_enabled", false)
+        val powerGranted = prefs.getBoolean("power_granted", false)
+        val showReconnect = powerEnabled && powerGranted && (io.github.adhamjmohamed.perch.power.PowerStateHolder.state == io.github.adhamjmohamed.perch.power.PowerState.ERROR)
+
+        val reconnectIntent = Intent(this, OverlayService::class.java).setAction("io.github.adhamjmohamed.perch.action.RECONNECT")
+        val reconnectAction = PendingIntent.getService(this, 2, reconnectIntent, PendingIntent.FLAG_UPDATE_CURRENT or flagImmutable())
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause))
             .setSmallIcon(R.drawable.ic_stat_perch)
             .addAction(0, if (paused) getString(R.string.notification_resume) else getString(R.string.notification_pause), pauseAction)
-            .addAction(0, getString(R.string.notification_settings), settingsAction)
+            .addAction(0, if (showReconnect) getString(R.string.notification_reconnect) else getString(R.string.notification_settings), if (showReconnect) reconnectAction else settingsAction)
             .addAction(0, getString(R.string.notification_close), closeAction)
+            .setContentIntent(settingsAction)
             .setOngoing(true)
 
         return builder.build()
