@@ -75,7 +75,7 @@ Run tests:
 ./gradlew test --console=plain
 ```
 
-Releasing: use `scripts/release.sh <version>` to produce a signed release APK and (optionally) create a GitHub Release. Agents must run only the dry-run mode: `PERCH_KEYSTORE_DIR=$(mktemp -d) scripts/release.sh --dry-run <version)`. To perform a real release (create a git tag and GitHub release) explicitly set `ALLOW_REAL_RELEASE=1` and run the script from the `main` branch; automation should avoid this and prefer `--dry-run`.
+Releasing: use `scripts/release.sh <version>` to produce a signed release APK and (optionally) create a GitHub Release. Agents must run only the dry-run mode: `PERCH_KEYSTORE_DIR=$(mktemp -d) scripts/release.sh --dry-run <version>`. To perform a real release (create a git tag and GitHub release) explicitly set `ALLOW_REAL_RELEASE=1` and run the script from the `main` branch; automation should avoid this and prefer `--dry-run`.
 
 ## License
 
