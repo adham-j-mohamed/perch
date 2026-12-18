@@ -63,8 +63,10 @@ Pairing from the device: open Settings → Perch → Power mode and follow the t
 3. Tap "Pair device with pairing code" and enter the six-digit code shown in the system pairing dialog (or use the
    notification reply field provided by Perch).
 
-If pairing succeeds Perch will store that Power mode is enabled in the app preferences. If pairing fails you will be
-prompted to try again. See the app's Settings → Power mode screen for details.
+If pairing succeeds Perch will store that Power mode is enabled in the app preferences. Once paired the app can
+re-enable Wireless debugging and reconnect automatically after a reboot or Wi‑Fi change; if automatic reconnect fails
+after a few attempts a Reconnect button will appear in the overlay notification so you can retry manually. If pairing
+fails you will be prompted to try again. See the app's Settings → Power mode screen for details.
 
 ## Build from source
 
