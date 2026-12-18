@@ -56,21 +56,27 @@ class PairingReceiver : BroadcastReceiver() {
         }
 
         if (!paired) {
-            val n = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_notify_error)
-                .setContentTitle(context.getString(R.string.pairing_wrong_code))
-                .setContentText(context.getString(R.string.pairing_wrong_code))
-                .setAutoCancel(true)
-                .build()
-            nm.notify(NOTIFICATION_ID, n)
+            // Re-show the pairing request so the user can try again from the
+            // notification (RemoteInput action will be present).
+            PairingNotification(context).showPairingRequest(context.getString(R.string.pairing_wrong_code))
             return
         }
 
-        val connected = adb.connect()
-        val title = if (connected) context.getString(R.string.pairing_success) else context.getString(R.string.pairing_wrong_code)
+        val connected = try {
+            adb.connect()
+        } catch (e: Exception) {
+            false
+        }
+
+        if (!connected) {
+            // Connection failed after a successful pair step: allow retry.
+            PairingNotification(context).showPairingRequest(context.getString(R.string.pairing_wrong_code))
+            return
+        }
+
         val n = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(title)
+            .setContentTitle(context.getString(R.string.pairing_success))
             .setAutoCancel(true)
             .build()
         nm.notify(NOTIFICATION_ID, n)
