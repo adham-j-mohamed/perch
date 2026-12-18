@@ -133,6 +133,13 @@ fi
 printf "Certificate fingerprint:\n%s\n" "$fingerprint"
 
 if [ "$DRY_RUN" -eq 0 ]; then
+  # Require explicit confirmation to create tags and GitHub releases from automation.
+  # Agents and automated runs should use --dry-run. To allow a real release, set ALLOW_REAL_RELEASE=1.
+  if [ "${ALLOW_REAL_RELEASE:-0}" != "1" ]; then
+    echo "Refusing to create tags or GitHub releases unless ALLOW_REAL_RELEASE=1 is set. Rerun with --dry-run or set ALLOW_REAL_RELEASE=1 to proceed." >&2
+    exit 1
+  fi
+
   # create tag and GitHub release
   git tag -a "v$VERSION" -m "Perch $VERSION"
   # prepare release notes: commits since last tag in a secure temp file
