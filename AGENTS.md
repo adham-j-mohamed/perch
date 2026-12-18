@@ -11,7 +11,7 @@
 `gradlew` is the official Gradle wrapper plus a toolchain fallback block at the top; keep that block if the wrapper is regenerated.
 
 ## Coding rules
-1. No INTERNET permission in the Android manifest. Do not add `android.permission.INTERNET`.
+1. No INTERNET permission in the Android manifest except for Power mode, which needs it for the local connection to the device's own adbd on 127.0.0.1. No other network code.
 2. All UI text is English and lives in `res/values/strings.xml`.
 3. Parsers and core logic are pure Kotlin with unit tests in `app/src/test/kotlin`.
 

@@ -73,6 +73,8 @@ repositories {
     maven("https://maven-central.storage-download.googleapis.com/maven2/")
     google()
     mavenCentral()
+    // Required for libadb-android artifact
+    maven("https://jitpack.io")
 }
 
 dependencies {
@@ -81,10 +83,18 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.preference:preference-ktx:1.2.0")
 
+    // ADB-over-TLS libraries (added for Power mode). See NOTICE for licenses.
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("com.github.MuntashirAkon:sun-security-android:1.1")
+
+    // Coroutines used for suspend helpers in the power package and tests
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
+
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test:2.0.21")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
 }
 
 // Robolectric downloads android-all at test time, which fails on CI runners

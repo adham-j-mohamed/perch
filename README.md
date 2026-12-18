@@ -3,7 +3,7 @@
 A tiny system monitor that perches in your Android status bar.
 
 Perch shows live CPU, GPU, RAM and temperature right next to the battery icon, so you can see what your device is
-doing without opening anything. No ads, no tracking, no internet permission.
+doing without opening anything. No ads, no tracking. Perch never talks to the internet. The only network permission is used for Power mode's local connection to your own device.
 
 ```
 CPU 1.8GHz · GPU 0.65GHz · RAM 62% · 34°C
@@ -50,10 +50,12 @@ HyperOS (Xiaomi) may stop background services unless the app is exempted from ba
 
 Open the guide from the main screen and follow the three steps. Autostart is shown only on Xiaomi-family devices.
 
-## Power mode (Planned)
+## Power mode (optional)
 
-A future "power mode" will expose a wireless debugging connection (no extra apps) for measuring real CPU and GPU load in
-percent and a list of apps by RAM usage with Close controls. This feature is planned and not present in the current release.
+Power mode is an optional feature that, when enabled, opens a local ADB-over-TLS connection to your device's own
+adbd (wireless debugging). It is used only to read more accurate CPU/GPU load and per-app RAM usage. Power mode requires
+Android 11 (API 30) or newer. Pairing the device (user-assisted pairing) is not included in this release; pairing UI
+will be added in the next release.
 
 ## Build from source
 
