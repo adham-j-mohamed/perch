@@ -26,59 +26,67 @@ class PairingReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val results = RemoteInput.getResultsFromIntent(intent)
-        val reply = results?.getCharSequence(REMOTE_INPUT_KEY)
-        val code = PairingNotification.parseReply(reply)
+        // Offload pairing work from the BroadcastReceiver main thread to avoid ANRs.
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                val results = RemoteInput.getResultsFromIntent(intent)
+                val reply = results?.getCharSequence(REMOTE_INPUT_KEY)
+                val code = PairingNotification.parseReply(reply)
 
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        if (code == null) {
-            // Invalid input: inform the user and do not attempt pairing.
-            val n = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_notify_error)
-                .setContentTitle(context.getString(R.string.pairing_invalid_code))
-                .setContentText(context.getString(R.string.pairing_invalid_code))
-                .setAutoCancel(true)
-                .build()
-            nm.notify(NOTIFICATION_ID, n)
-            return
-        }
+                if (code == null) {
+                    // Invalid input: inform the user and do not attempt pairing.
+                    val n = NotificationCompat.Builder(context, CHANNEL_ID)
+                        .setSmallIcon(android.R.drawable.stat_notify_error)
+                        .setContentTitle(context.getString(R.string.pairing_invalid_code))
+                        .setContentText(context.getString(R.string.pairing_invalid_code))
+                        .setAutoCancel(true)
+                        .build()
+                    nm.notify(NOTIFICATION_ID, n)
+                    return@Thread
+                }
 
-        // Attempt pairing using the placeholder AdbConnection. The real flow will
-        // discover the pairing port via NSD; this simplified path focuses on
-        // handling success/failure and notification updates.
-        val adb = AdbConnection(context)
-        adb.ensureKeyPair()
-        val paired = try {
-            adb.pair(0, code)
-        } catch (e: Exception) {
-            false
-        }
+                // Attempt pairing using the placeholder AdbConnection. The real flow will
+                // discover the pairing port via NSD; this simplified path focuses on
+                // handling success/failure and notification updates.
+                val adb = AdbConnection(context)
+                adb.ensureKeyPair()
+                val paired = try {
+                    adb.pair(0, code)
+                } catch (e: Exception) {
+                    false
+                }
 
-        if (!paired) {
-            // Re-show the pairing request so the user can try again from the
-            // notification (RemoteInput action will be present).
-            PairingNotification(context).showPairingRequest(context.getString(R.string.pairing_wrong_code))
-            return
-        }
+                if (!paired) {
+                    // Re-show the pairing request so the user can try again from the
+                    // notification (RemoteInput action will be present).
+                    PairingNotification(context).showPairingRequest(context.getString(R.string.pairing_wrong_code))
+                    return@Thread
+                }
 
-        val connected = try {
-            adb.connect()
-        } catch (e: Exception) {
-            false
-        }
+                val connected = try {
+                    adb.connect()
+                } catch (e: Exception) {
+                    false
+                }
 
-        if (!connected) {
-            // Connection failed after a successful pair step: allow retry.
-            PairingNotification(context).showPairingRequest(context.getString(R.string.pairing_wrong_code))
-            return
-        }
+                if (!connected) {
+                    // Connection failed after a successful pair step: allow retry.
+                    PairingNotification(context).showPairingRequest(context.getString(R.string.pairing_wrong_code))
+                    return@Thread
+                }
 
-        val n = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(context.getString(R.string.pairing_success))
-            .setAutoCancel(true)
-            .build()
-        nm.notify(NOTIFICATION_ID, n)
+                val n = NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.stat_notify_sync)
+                    .setContentTitle(context.getString(R.string.pairing_success))
+                    .setAutoCancel(true)
+                    .build()
+                nm.notify(NOTIFICATION_ID, n)
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
     }
 }

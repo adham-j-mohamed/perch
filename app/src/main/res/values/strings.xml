@@ -25,6 +25,7 @@
     <string name="pref_power_mode_summary">Pair device for ADB-over-TLS (optional)</string>
     <string name="power_mode_intro">Power mode: enable Developer options → Wireless debugging → Pair device</string>
     <string name="power_mode_open_dev">Open developer options</string>
+    <string name="power_mode_enter_code">Enter pairing code</string>
 
     <string name="pairing_code_label">6-digit code</string>
     <string name="pairing_invalid_code">Code must be six digits</string>
