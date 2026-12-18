@@ -18,5 +18,8 @@ captures/
 *.keystore
 keystore.properties
 
+# Release APKs
+perch-*.apk
+
 # Kotlin compiler daemon data
 .kotlin/

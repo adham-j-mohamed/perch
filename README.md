@@ -11,40 +11,34 @@ CPU 1.8GHz · GPU 0.65GHz · RAM 62% · 34°C
 
 ## Status
 
-Early development. Nothing to install yet.
+v1 (overlay) available — prebuilt APKs are published on the Releases page. See Install below for how to install and
+grant the required permissions.
 
-## Planned
+## Install
 
-- **v1 – overlay:** CPU and GPU frequency, RAM usage and battery temperature in the status bar, updated every
-  second and paused while the screen is off. Pause/Close from the notification. Follows the system theme.
-- **v2 – power mode:** a built-in wireless debugging connection (no extra apps) for real CPU and GPU load in
-  percent, plus a list of apps by RAM usage with a Close button.
+- Download an APK named `perch-<version>.apk` from https://github.com/adham-j-mohamed/perch/releases
+- On your device allow installs from unknown sources for the app you used to download the APK (browser or file manager).
+- Open the APK to install Perch.
+- Open Perch and grant the overlay permission when prompted, then tap Start in the app.
 
-## License
+## Permissions and why
 
-Apache-2.0. See [LICENSE](LICENSE).
+The README lists the exact `<uses-permission>` entries from `app/src/main/AndroidManifest.xml` and why each one is needed:
 
-## Requirements
+- android.permission.RECEIVE_BOOT_COMPLETED: restart the overlay after a reboot if the user enabled that behaviour.
+- android.permission.POST_NOTIFICATIONS: show the overlay's notification on modern Android so users can access controls.
+- android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: guide the user to exempt Perch from battery optimizations on systems that may stop background services.
+- android.permission.SYSTEM_ALERT_WINDOW: allow Perch to draw the overlay into the status bar.
+- android.permission.FOREGROUND_SERVICE: run the overlay as a foreground service so it keeps running while visible.
+- android.permission.FOREGROUND_SERVICE_SPECIAL_USE: declare the special-use subtype for the foreground service (status-bar overlay).
 
-Android 8.0 or newer. Developed and tested on a Xiaomi Redmi Pad 2 (HyperOS).
+## What it shows
 
-## Build from source
-
-CI runs `./gradlew test assembleDebug` on every pull request. To build locally run:
-
-```
-./gradlew test assembleDebug --console=plain
-```
-
-## Permissions
-
-Perch does not request INTERNET. It requires the following permissions:
-
-- android.permission.RECEIVE_BOOT_COMPLETED: to optionally restart the overlay after a reboot.
-- android.permission.POST_NOTIFICATIONS: to show the overlay notification on modern Android.
-- android.permission.SYSTEM_ALERT_WINDOW: to draw the overlay.
-- android.permission.FOREGROUND_SERVICE and android.permission.FOREGROUND_SERVICE_SPECIAL_USE: to run the overlay as a foreground service.
-- android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: to request that the system exempts Perch from battery optimizations on devices (HyperOS) that kill background services. This is not requested automatically; Perch shows a guide to open the right settings screens.
+- CPU frequency (per core when available)
+- GPU frequency
+- RAM usage as a percentage
+- Battery temperature
+- Optional: refresh rate when available
 
 ## Keep Perch running (HyperOS)
 
@@ -55,3 +49,38 @@ HyperOS (Xiaomi) may stop background services unless the app is exempted from ba
 3. Overlay permission: opens the system overlay permission screen for Perch.
 
 Open the guide from the main screen and follow the three steps. Autostart is shown only on Xiaomi-family devices.
+
+## Power mode (Planned)
+
+A future "power mode" will expose a wireless debugging connection (no extra apps) for measuring real CPU and GPU load in
+percent and a list of apps by RAM usage with Close controls. This feature is planned and not present in the current release.
+
+## Build from source
+
+Once per machine run:
+
+```
+./scripts/setup-toolchain.sh
+```
+
+To build locally:
+
+```
+./scripts/build.sh
+```
+
+Run tests:
+
+```
+./gradlew test --console=plain
+```
+
+Releasing: use `scripts/release.sh <version>` to produce a signed release APK and (optionally) create a GitHub Release. Agents must run only the dry-run mode: `PERCH_KEYSTORE_DIR=$(mktemp -d) scripts/release.sh --dry-run <version>`.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
+
+## Requirements
+
+Android 8.0 or newer. Developed and tested on a Xiaomi Redmi Pad 2 (HyperOS).
