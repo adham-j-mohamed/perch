@@ -31,7 +31,6 @@ The README lists the exact `<uses-permission>` entries from `app/src/main/Androi
 - android.permission.SYSTEM_ALERT_WINDOW: allow Perch to draw the overlay into the status bar.
 - android.permission.FOREGROUND_SERVICE: run the overlay as a foreground service so it keeps running while visible.
 - android.permission.FOREGROUND_SERVICE_SPECIAL_USE: declare the special-use subtype for the foreground service (status-bar overlay).
-- io.github.adhamjmohamed.perch.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: an app-declared permission used internally to protect dynamically registered receivers and avoid accidental access from other apps.
 
 ## What it shows
 
