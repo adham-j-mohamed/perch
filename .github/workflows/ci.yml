@@ -2,6 +2,9 @@ name: CI
 
 on:
   pull_request:
+  # Runs on main fill the Gradle cache that PR branches restore.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
