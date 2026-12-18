@@ -1,5 +1,13 @@
-libadb-android (github.com/MuntashirAkon/libadb-android)
+libadb-android (https://github.com/MuntashirAkon/libadb-android)
+License: Apache-2.0
 
-This project will include libadb-android under its Apache-2.0 option. The
-library's dependencies and their licenses will be recorded here when the
-artifact is added to the build.
+sun-security-android (https://github.com/MuntashirAkon/sun-security-android)
+License: Apache-2.0
+
+conscrypt (https://github.com/google/conscrypt) (planned)
+License: Apache-2.0
+
+This project includes the above libraries under their Apache-2.0 licenses. conscrypt is planned for Power mode; the exact artifact
+included in the final APK will be selected to avoid native loader issues in tests.libadb-android declares additional dependencies; they are included as
+unmodified Maven artifacts. See each project's repository for full license
+text and notices.
