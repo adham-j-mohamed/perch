@@ -2,6 +2,7 @@
 
     <!-- Required for Power mode's local connection to the device's own adbd on 127.0.0.1 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -27,6 +28,8 @@
 
         <activity android:name=".SetupGuideActivity" android:exported="false" />
 
+        <activity android:name=".ui.PowerModeActivity" android:exported="false" android:theme="@style/Theme.Perch" />
+
         <service android:name=".OverlayService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Status bar system monitor overlay" />
         </service>
@@ -36,6 +39,8 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <receiver android:name=".notification.PairingReceiver" android:exported="false" />
 
     </application>
 

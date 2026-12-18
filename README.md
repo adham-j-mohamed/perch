@@ -54,8 +54,17 @@ Open the guide from the main screen and follow the three steps. Autostart is sho
 
 Power mode is an optional feature that, when enabled, opens a local ADB-over-TLS connection to your device's own
 adbd (wireless debugging). It is used only to read more accurate CPU/GPU load and per-app RAM usage. Power mode requires
-Android 11 (API 30) or newer. Pairing the device (user-assisted pairing) is not included in this release; pairing UI
-will be added in the next release.
+Android 11 (API 30) or newer and a Wi‑Fi connection (the local ADB connection uses the device's wireless debugging).
+
+Pairing from the device: open Settings → Perch → Power mode and follow the three-step guide:
+
+1. Enable Developer options (tap Build number 7 times).
+2. Enable Wireless debugging.
+3. Tap "Pair device with pairing code" and enter the six-digit code shown in the system pairing dialog (or use the
+   notification reply field provided by Perch).
+
+If pairing succeeds Perch will store that Power mode is enabled in the app preferences. If pairing fails you will be
+prompted to try again. See the app's Settings → Power mode screen for details.
 
 ## Build from source
 
