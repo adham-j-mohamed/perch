@@ -20,4 +20,14 @@
     <string name="keep_perch_autostart">Autostart (HyperOS / Xiaomi only)</string>
     <string name="keep_perch_overlay">Overlay permission</string>
     <string name="open">Open</string>
+
+    <string name="pref_power_mode_title">Power mode</string>
+    <string name="pref_power_mode_summary">Pair device for ADB-over-TLS (optional)</string>
+    <string name="power_mode_intro">Power mode: enable Developer options → Wireless debugging → Pair device</string>
+    <string name="power_mode_open_dev">Open developer options</string>
+
+    <string name="pairing_code_label">6-digit code</string>
+    <string name="pairing_invalid_code">Code must be six digits</string>
+    <string name="pairing_wrong_code">Wrong code, try again</string>
+    <string name="pairing_success">Paired</string>
 </resources>
