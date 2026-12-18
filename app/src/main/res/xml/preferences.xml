@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <Preference
+        android:key="power_mode"
+        android:title="Power mode"
+        android:summary="Pair device for ADB-over-TLS (optional)" />
+
     <SwitchPreferenceCompat
         android:key="show_cpu"
         android:title="@string/pref_show_cpu"
