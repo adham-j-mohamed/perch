@@ -12,9 +12,9 @@ class RamListActivity : AppCompatActivity() {
         setContentView(tv)
         // If Power mode not connected, show explanation
         if (PowerStateHolder.state != io.github.adhamjmohamed.perch.power.PowerState.CONNECTED) {
-            tv.text = "Power mode is not connected. Enable Power mode in Settings to list apps by RAM."
+            tv.text = getString(R.string.ram_list_power_not_connected)
         } else {
-            tv.text = "Apps by RAM (requires Power mode)."
+            tv.text = getString(R.string.ram_list_title)
         }
     }
 }

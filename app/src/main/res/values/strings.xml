@@ -32,4 +32,6 @@
     <string name="pairing_invalid_code">Code must be six digits</string>
     <string name="pairing_wrong_code">Wrong code, try again</string>
     <string name="pairing_success">Paired</string>
+    <string name="ram_list_power_not_connected">Power mode is not connected. Enable Power mode in Settings to list apps by RAM.</string>
+    <string name="ram_list_title">Apps by RAM (requires Power mode).</string>
 </resources>
