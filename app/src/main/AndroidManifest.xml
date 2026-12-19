@@ -15,6 +15,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!-- Required to list other apps' icons and labels on Android 11+ -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -33,6 +36,8 @@
         <activity android:name=".SetupGuideActivity" android:exported="false" />
 
         <activity android:name=".ui.PowerModeActivity" android:exported="false" android:theme="@style/Theme.Perch" />
+
+        <activity android:name=".RamListActivity" android:exported="false" android:theme="@style/Theme.Perch" />
 
         <service android:name=".OverlayService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Status bar system monitor overlay" />

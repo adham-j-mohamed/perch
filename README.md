@@ -57,6 +57,9 @@ Power mode is an optional feature that, when enabled, opens a local ADB-over-TLS
 adbd (wireless debugging). It is used only to read more accurate CPU/GPU load and per-app RAM usage. Power mode requires
 Android 11 (API 30) or newer and a Wi‑Fi connection (the local ADB connection uses the device's wireless debugging).
 
+- Apps by RAM: when Power mode is connected Perch can list apps ordered by memory usage and offer a Close button to
+  force-stop selected apps (requires QUERY_ALL_PACKAGES on Android 11+).
+
 Pairing from the device: open Settings → Perch → Power mode and follow the three-step guide:
 
 1. Enable Developer options (tap Build number 7 times).
