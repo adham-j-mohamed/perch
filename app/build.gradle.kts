@@ -82,6 +82,7 @@ dependencies {
     implementation("com.google.android.material:material:1.9.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.preference:preference-ktx:1.2.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
 
     // ADB-over-TLS libraries (added for Power mode). See NOTICE for licenses.
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")

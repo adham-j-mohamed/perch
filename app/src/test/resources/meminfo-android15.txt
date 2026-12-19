@@ -1,0 +1,9 @@
+Some header lines
+Total PSS by process:
+    1,234,567K: com.example.big (pid 1234 / activities)
+      123,456K: com.example.big:service (pid 1235 / service)
+       98,765K: com.example.medium (pid 2000 / activities)
+        5,000K: com.example.small (pid 3000 / activities)
+        20,000K: com.example.tiny (pid 5000 / activities)
+
+Other sections
